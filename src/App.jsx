@@ -676,6 +676,65 @@ export function App() {
   const pointerDragRef = useRef(null);
   const floatingGhostRef = useRef(null);
 
+  // Multi-select mode for picking multiple skins at once & batch deleting
+  const [isMultiSelectMode, setIsMultiSelectMode] = useState(false);
+  const [bulkSelectedUids, setBulkSelectedUids] = useState([]);
+
+  const bulkSelectedUidSet = useMemo(
+    () => new Set(bulkSelectedUids),
+    [bulkSelectedUids]
+  );
+
+  useEffect(() => {
+    if (selectedSkins.length === 0) {
+      if (bulkSelectedUids.length > 0) setBulkSelectedUids([]);
+      if (isMultiSelectMode) setIsMultiSelectMode(false);
+      return;
+    }
+    if (bulkSelectedUids.length > 0) {
+      const validSet = new Set(selectedSkins.map((s) => s.uid));
+      const filtered = bulkSelectedUids.filter((uid) => validSet.has(uid));
+      if (filtered.length !== bulkSelectedUids.length) {
+        setBulkSelectedUids(filtered);
+      }
+    }
+  }, [selectedSkins, bulkSelectedUids, isMultiSelectMode]);
+
+  const toggleMultiSelectMode = () => {
+    setIsMultiSelectMode((prev) => {
+      const next = !prev;
+      setSelectedArrangeIdx(null);
+      if (!next) {
+        setBulkSelectedUids([]);
+      }
+      return next;
+    });
+  };
+
+  const toggleBulkSelectUid = (uid) => {
+    setBulkSelectedUids((prev) =>
+      prev.includes(uid) ? prev.filter((id) => id !== uid) : [...prev, uid]
+    );
+  };
+
+  const toggleSelectAllBulkSkins = () => {
+    if (bulkSelectedUids.length >= selectedSkins.length) {
+      setBulkSelectedUids([]);
+    } else {
+      setBulkSelectedUids(selectedSkins.map((s) => s.uid));
+    }
+  };
+
+  const handleDeleteBulkSelectedSkins = () => {
+    if (bulkSelectedUids.length === 0) return;
+    const removeCount = bulkSelectedUids.length;
+    const removeSet = new Set(bulkSelectedUids);
+    commitSelectedSkins((prev) => prev.filter((item) => !removeSet.has(item.uid)));
+    setBulkSelectedUids([]);
+    setSelectedArrangeIdx(null);
+    notify(`ลบสกินที่เลือกไว้ทั้งหมด ${removeCount} รูปเรียบร้อย (กด ↶ ย้อนกลับได้)`);
+  };
+
   const previewRef = useRef(null);
 
   const notify = (msg) => {
@@ -1022,6 +1081,13 @@ export function App() {
     // Ignore right-click or clicks on the delete button
     if (e.button && e.button !== 0) return;
     if (e.target?.closest?.('button')) return;
+
+    // In Multi-Select mode, tapping any tile toggles its selection without dragging
+    if (isMultiSelectMode) {
+      e.preventDefault();
+      toggleBulkSelectUid(item.uid);
+      return;
+    }
 
     const tileEl = e.currentTarget;
     const rect = tileEl.getBoundingClientRect();
@@ -2351,6 +2417,56 @@ export function App() {
                   <div className="subToolbarLeft">
                     <button
                       type="button"
+                      className={
+                        'boardToolBtn multiSelectToggleBtn ' +
+                        (isMultiSelectMode ? 'active' : '')
+                      }
+                      onClick={toggleMultiSelectMode}
+                      disabled={!selectedSkins.length}
+                      title="เปิดโหมดกดเลือกหลายสกินพร้อมกันเพื่อลบในทีเดียว"
+                    >
+                      <Check size={13} />{' '}
+                      {isMultiSelectMode
+                        ? `กำลังเลือกหลายสกิน (${bulkSelectedUids.length})`
+                        : 'เลือกหลายสกิน'}
+                    </button>
+
+                    {isMultiSelectMode && (
+                      <div className="multiSelectActionGroup">
+                        <button
+                          type="button"
+                          className="boardToolBtn"
+                          onClick={toggleSelectAllBulkSkins}
+                          disabled={!selectedSkins.length}
+                        >
+                          {bulkSelectedUids.length >= selectedSkins.length
+                            ? 'ยกเลิกเลือกทั้งหมด'
+                            : `เลือกทั้งหมด (${selectedSkins.length})`}
+                        </button>
+
+                        <button
+                          type="button"
+                          className="boardToolBtn multiSelectDeleteBtn"
+                          onClick={handleDeleteBulkSelectedSkins}
+                          disabled={bulkSelectedUids.length === 0}
+                          title="ลบสกินทั้งหมดที่ติ๊กเลือกไว้ในครั้งเดียว"
+                        >
+                          <Trash2 size={13} /> ลบที่เลือกทั้งหมด (
+                          {bulkSelectedUids.length})
+                        </button>
+
+                        <button
+                          type="button"
+                          className="boardToolBtn"
+                          onClick={toggleMultiSelectMode}
+                        >
+                          เสร็จสิ้น
+                        </button>
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
                       className="boardToolBtn undoRedoBtn"
                       onClick={handleUndo}
                       disabled={!undoStack.length}
@@ -2639,7 +2755,10 @@ export function App() {
                       {selectedSkins.map((item, i) => {
                         const heroObj = heroesById[item.heroId];
                         const imgSrc = item.image || heroObj?.image || '';
-                        const isSelectedForSwap = selectedArrangeIdx === i;
+                        const isSelectedForSwap =
+                          !isMultiSelectMode && selectedArrangeIdx === i;
+                        const isBulkChecked =
+                          isMultiSelectMode && bulkSelectedUidSet.has(item.uid);
                         const tileBg =
                           heroObj?.color ||
                           PASTEL_PALETTE[i % PASTEL_PALETTE.length];
@@ -2651,7 +2770,9 @@ export function App() {
                             className={
                               'seamlessSkinTile sortskinBoardTile ' +
                               (dragIndex === i ? 'dragging ' : '') +
-                              (isSelectedForSwap ? 'selectedForSwap ' : '')
+                              (isSelectedForSwap ? 'selectedForSwap ' : '') +
+                              (isMultiSelectMode ? 'multiSelectTile ' : '') +
+                              (isBulkChecked ? 'bulkSelectedTile ' : '')
                             }
                             onPointerDown={(e) =>
                               handleTilePointerDown(
@@ -2685,30 +2806,50 @@ export function App() {
                             {!hideBoardBadges && (
                               <div
                                 className="boardTileNumBadge tabular"
-                                title="แตะลากที่ตัวการ์ดเพื่อย้ายตำแหน่ง หรือแตะ 2 รูปเพื่อสลับที่"
+                                title={
+                                  isMultiSelectMode
+                                    ? 'แตะเพื่อเลือกหรือยกเลิกเลือกสกินนี้'
+                                    : 'แตะลากที่ตัวการ์ดเพื่อย้ายตำแหน่ง หรือแตะ 2 รูปเพื่อสลับที่'
+                                }
                               >
                                 {i + 1}
                               </div>
                             )}
 
-                            {/* Top-Right Remove Circle Button (Matches Screenshot "×") */}
-                            {!hideBoardBadges && (
-                              <button
-                                type="button"
-                                className="boardTileCloseBtn"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  commitSelectedSkins((prev) =>
-                                    prev.filter((x) => x.uid !== item.uid)
-                                  );
-                                  if (selectedArrangeIdx === i) {
-                                    setSelectedArrangeIdx(null);
-                                  }
-                                }}
-                                title="ลบสกินนี้ออกจากตาราง"
+                            {/* Top-Right Multi-Select Checkbox OR Single Remove Button */}
+                            {isMultiSelectMode ? (
+                              <div
+                                className={
+                                  'boardTileSelectCheck ' +
+                                  (isBulkChecked ? 'checked' : '')
+                                }
+                                aria-hidden="true"
                               >
-                                ×
-                              </button>
+                                {isBulkChecked && <Check size={12} strokeWidth={3} />}
+                              </div>
+                            ) : (
+                              !hideBoardBadges && (
+                                <button
+                                  type="button"
+                                  className="boardTileCloseBtn"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    commitSelectedSkins((prev) =>
+                                      prev.filter((x) => x.uid !== item.uid)
+                                    );
+                                    if (selectedArrangeIdx === i) {
+                                      setSelectedArrangeIdx(null);
+                                    }
+                                  }}
+                                  title="ลบสกินนี้ออกจากตาราง"
+                                >
+                                  ×
+                                </button>
+                              )
+                            )}
+
+                            {isBulkChecked && (
+                              <div className="bulkSelectedTintOverlay" />
                             )}
 
                             {isSelectedForSwap && (

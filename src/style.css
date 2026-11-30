@@ -6283,4 +6283,79 @@ footer span {
   box-shadow: 0 2px 5px rgba(145, 92, 138, 0.16);
 }
 
+/* Multi-Select Skin Menu inside .sortskinBoardSubToolbar */
+.multiSelectToggleBtn.active {
+  background: linear-gradient(125deg, #c667a2, #906bc2) !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+.multiSelectActionGroup {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 2px 6px;
+  background: #f8e8f4;
+  border: 1px solid #e6c6df;
+  border-radius: 99px;
+}
+
+.multiSelectDeleteBtn {
+  background: #d94b72 !important;
+  border-color: #c93d64 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+.multiSelectDeleteBtn:hover:not(:disabled) {
+  background: #c43b61 !important;
+}
+
+.multiSelectDeleteBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sortskinBoardTile.multiSelectTile {
+  cursor: pointer;
+}
+
+.sortskinBoardTile.bulkSelectedTile {
+  box-shadow: inset 0 0 0 3px #f05a94;
+}
+
+.bulkSelectedTintOverlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(235, 76, 138, 0.24);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.boardTileSelectCheck {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  background: rgba(22, 16, 30, 0.55);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+  pointer-events: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.boardTileSelectCheck.checked {
+  background: #eb4c8a;
+  border-color: #ffffff;
+}
+
+
 
