@@ -22,3 +22,9 @@ create index if not exists skin_usage_events_type_created_idx
   on public.skin_usage_events (event_type, created_at desc);
 
 alter table public.skin_usage_events enable row level security;
+
+-- Only the server-side service_role may write usage events.
+revoke all on table public.skin_usage_events from anon, authenticated;
+grant insert on table public.skin_usage_events to service_role;
+revoke all on sequence public.skin_usage_events_id_seq from anon, authenticated;
+grant usage, select on sequence public.skin_usage_events_id_seq to service_role;
