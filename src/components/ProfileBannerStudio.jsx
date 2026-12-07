@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { trackUsageEvent } from '../utils/usageTracking';
 import {
   Upload,
   Sparkles,
@@ -980,6 +981,8 @@ export default function ProfileBannerStudio({
         canvas.toBlob(resolve, 'image/png')
       );
       if (!blob) throw new Error('ไม่สามารถสร้างไฟล์ PNG ได้');
+
+      void trackUsageEvent({ eventType: 'full_poster_export', skins: selectedSkins.map((item) => ({ heroId: item.heroId, heroName: item.heroName, skinId: item.skinId, skinName: item.name })), metadata: { columns: layout?.columns || 10, quality: exportQualityId, width: canvas.width, height: canvas.height, customBottomGrid: Boolean(customBottomGridSrc) } });
 
       const filename = `rov-profile-banner-${selectedSkins.length}skins-${canvas.width}x${canvas.height}.png`;
       const objectUrl = URL.createObjectURL(blob);
