@@ -27,6 +27,7 @@ import {
 import { uploadImageFile } from './utils/cloudStorage';
 import { warmUpCatalogSkinIndexInBackground } from './utils/skinScanner';
 import { loadCatalogFromIndexedDB, saveCatalogToIndexedDB } from './utils/catalogStorage';
+import { trackUsageEvent } from './utils/usageTracking';
 
 const HeroSkinModal = lazy(() => import('./components/HeroSkinModal'));
 const FloatingScratchpad = lazy(() => import('./components/FloatingScratchpad'));
@@ -203,6 +204,10 @@ function getRecommendedColumns(count) {
 export function App() {
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
   const [isAdminSessionLoading, setIsAdminSessionLoading] = useState(true);
+
+  useEffect(() => {
+    trackUsageEvent({ eventType: 'page_view' });
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -1492,6 +1497,8 @@ export function App() {
         canvas.toBlob(resolve, 'image/png');
       });
       if (!blob) throw new Error('ไม่สามารถสร้างไฟล์ PNG ได้');
+
+      void trackUsageEvent({ eventType: 'skin_grid_export', skins: selectedSkins.map((item) => ({ heroId: item.heroId, heroName: item.heroName, skinId: item.skinId, skinName: item.name })), metadata: { columns: layout.columns, quality: exportQualityId, sharpen: Boolean(sharpenExport), width: canvas.width, height: canvas.height } });
 
       const filename = `rov-skin-collection-${selectedSkins.length}skins-${layout.columns}cols-${canvas.width}x${canvas.height}.png`;
       const file = new File([blob], filename, { type: 'image/png' });
