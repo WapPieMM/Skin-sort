@@ -212,12 +212,7 @@ export function App() {
   useEffect(() => {
     let cancelled = false;
 
-    if (sessionStorage.getItem('rov_temp_admin_auth') === 'true') {
-      setIsAdminAuthenticated(true);
-      setIsAdminSessionLoading(false);
-      return;
-    }
-
+    // Temporary read-only mode: do not honor legacy browser-only admin sessions.
     fetch('/api/admin/session', { credentials: 'same-origin' })
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {

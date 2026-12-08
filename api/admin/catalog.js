@@ -39,6 +39,11 @@ export default async function handler(req, res) {
     }
   }
 
+  // Temporary read-only mode: block every catalog write, even for authenticated admins.
+  if (req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH' || req.method === 'DELETE') {
+    return res.status(403).json({ error: 'ระบบจัดการฐานข้อมูลถูกปิดชั่วคราว (Read-only mode)' });
+  }
+
   if (!['POST', 'PUT'].includes(req.method)) {
     res.setHeader('Allow', 'GET, POST, PUT');
     return res.status(405).json({ error: 'Method not allowed' });
