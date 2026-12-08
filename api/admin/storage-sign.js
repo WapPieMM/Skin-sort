@@ -14,6 +14,9 @@ const MIME_EXTENSIONS = {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
+  // Temporary read-only mode: do not issue signed upload URLs.
+  return res.status(403).json({ error: 'ปิดการอัปโหลดชั่วคราว (Read-only mode)' });
+
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Method not allowed' });
