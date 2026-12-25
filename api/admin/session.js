@@ -1,9 +1,10 @@
+import { isAdminSessionValid } from '../../lib/adminAuth.js';
+
 export default function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET');
     return res.status(405).json({ error: 'Method not allowed' });
   }
-  // Temporary maintenance lock: no browser session can enter catalog management.
-  return res.status(200).json({ authenticated: false, readOnly: true });
+  return res.status(200).json({ authenticated: isAdminSessionValid(req) });
 }
